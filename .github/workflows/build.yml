@@ -10,7 +10,7 @@ on:
 jobs:
   build:
     name: Build iOS App & Generate IPA
-    runs-on: macos-13
+    runs-on: macos-14
 
     steps:
       - name: Checkout repository
@@ -26,10 +26,10 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_15.2.app/Contents/Developer
           xcodebuild -version
           swift --version
+          xcodegen --version
 
       - name: Generate Xcode Project with XcodeGen
         run: |
-          brew install xcodegen
           xcodegen generate
 
       - name: Build and Archive (Generic iOS Device)
@@ -58,6 +58,7 @@ jobs:
         with:
           name: BeruXBossExternal-IPA
           path: build/BeruXBossExternal.ipa
+
 
 
 
