@@ -25,38 +25,37 @@ jobs:
         run: |
           xcodebuild -version
           swift --version
+          xcrun --sdk iphoneos --show-sdk-path
 
-      - name: Build App (Simulator / Archive setup)
+      - name: Generate Xcode Project with XcodeGen
         run: |
-          # Build or test build check using xcodebuild
-          # If using swift package or xcodeproject/workspace:
-          if [ -f "project.yml" ]; then
-            brew install xcodegen
-            xcodegen generate
-          fi
-          
-          # Find workspace or project
-          if [ -d "BeruXBossExternal.xcodeproj" ]; then
-            xcodebuild -project BeruXBossExternal.xcodeproj -scheme BeruXBossExternal -destination "generic/platform=iOS" clean build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
-          fi
+          brew install xcodegen
+          xcodegen generate
 
-      - name: Archive and Export IPA (Ad-Hoc / Development)
+      - name: Build and Archive (Generic iOS Device)
         run: |
-          # If code signing certificates are not provided, we build for simulator or unsigned archive structure
-          echo "Building unsigned/development archive for distribution..."
-          if [ -d "BeruXBossExternal.xcodeproj" ]; then
-            xcodebuild archive -project BeruXBossExternal.xcodeproj -scheme BeruXBossExternal -archivePath build/BeruXBossExternal.xcarchive CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
-            
-            # Create Payload for IPA structure
-            mkdir -p build/Payload
-            cp -r build/BeruXBossExternal.xcarchive/Products/Applications/BeruXBossExternal.app build/Payload/
-            cd build
-            zip -r BeruXBossExternal.ipa Payload
-            cd ..
-          fi
+          mkdir -p build
+          xcodebuild archive \
+            -project BeruXBossExternal.xcodeproj \
+            -scheme BeruXBossExternal \
+            -archivePath build/BeruXBossExternal.xcarchive \
+            -destination "generic/platform=iOS" \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            ONLY_ACTIVE_ARCH=NO
+
+      - name: Package IPA
+        run: |
+          mkdir -p build/Payload
+          cp -r build/BeruXBossExternal.xcarchive/Products/Applications/BeruXBossExternal.app build/Payload/
+          cd build
+          zip -r BeruXBossExternal.ipa Payload
+          cd ..
 
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
           name: BeruXBossExternal-IPA
           path: build/BeruXBossExternal.ipa
+
