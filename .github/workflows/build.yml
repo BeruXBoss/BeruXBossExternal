@@ -1,3 +1,4 @@
+
 name: Build and Release IPA
 
 on:
@@ -17,8 +18,9 @@ concurrency:
 jobs:
   build:
     name: Build iOS App & Generate IPA
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -28,6 +30,7 @@ jobs:
           sw_vers
           uname -m
           xcodebuild -version
+          xcodebuild -showsdks
           swift --version
 
       - name: Install XcodeGen
@@ -52,6 +55,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p build
+
           xcodebuild archive \
             -project BeruXBossExternal.xcodeproj \
             -scheme BeruXBossExternal \
@@ -62,16 +66,26 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             | tee build/xcodebuild.log
 
+      - name: Verify archive
+        run: |
+          test -d build/BeruXBossExternal.xcarchive/Products/Applications/BeruXBossExternal.app
+
       - name: Package unsigned IPA
         run: |
           set -euo pipefail
+
           APP="build/BeruXBossExternal.xcarchive/Products/Applications/BeruXBossExternal.app"
-          test -d "$APP"
+
           mkdir -p build/ipa/Payload
+
           ditto "$APP" build/ipa/Payload/BeruXBossExternal.app
+
           (cd build/ipa && /usr/bin/zip -qry ../BeruXBossExternal-unsigned.ipa Payload)
+
           test -s build/BeruXBossExternal-unsigned.ipa
-          shasum -a 256 build/BeruXBossExternal-unsigned.ipa | tee build/SHA256SUMS.txt
+
+          shasum -a 256 build/BeruXBossExternal-unsigned.ipa \
+            | tee build/SHA256SUMS.txt
 
       - name: Upload IPA and build logs
         uses: actions/upload-artifact@v4
