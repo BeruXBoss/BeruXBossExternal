@@ -1,0 +1,137 @@
+
+name: Build BeruXBossExternal IPA
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "BeruXBoss_External_iOS_SOURCE.zip"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beruxboss-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build iOS IPA
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate source ZIP
+        run: |
+          set -euo pipefail
+          ZIP="BeruXBoss_External_iOS_SOURCE.zip"
+
+          if [ ! -s "$ZIP" ]; then
+            echo "::error::Source ZIP not found: $ZIP"
+            exit 1
+          fi
+
+          unzip -t "$ZIP"
+
+      - name: Extract source ZIP
+        run: |
+          set -euo pipefail
+          mkdir -p source
+          unzip -q -o BeruXBoss_External_iOS_SOURCE.zip -d source
+
+          PROJECT_FILE="$(find source -name project.yml -print -quit)"
+
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "::error::project.yml not found inside ZIP"
+            exit 1
+          fi
+
+          PROJECT_DIR="$(dirname "$PROJECT_FILE")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Show build environment
+        run: |
+          sw_vers
+          uname -m
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          xcodegen generate
+
+          test -d BeruXBossExternal.xcodeproj
+
+      - name: Resolve dependencies
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+
+          xcodebuild -resolvePackageDependencies \
+            -project BeruXBossExternal.xcodeproj \
+            -scheme BeruXBossExternal
+
+      - name: Build iOS archive
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          mkdir -p build
+
+          set -o pipefail
+          xcodebuild archive \
+            -project BeruXBossExternal.xcodeproj \
+            -scheme BeruXBossExternal \
+            -configuration Release \
+            -archivePath build/BeruXBossExternal.xcarchive \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            | tee build/xcodebuild.log
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+
+          APP="build/BeruXBossExternal.xcarchive/Products/Applications/BeruXBossExternal.app"
+
+          if [ ! -d "$APP" ]; then
+            echo "::error::Archived app not found"
+            exit 1
+          fi
+
+          mkdir -p build/ipa/Payload
+          ditto "$APP" build/ipa/Payload/BeruXBossExternal.app
+
+          cd build/ipa
+          zip -qry ../BeruXBossExternal-unsigned.ipa Payload
+
+          cd ..
+          test -s BeruXBossExternal-unsigned.ipa
+          shasum -a 256 BeruXBossExternal-unsigned.ipa > SHA256SUMS.txt
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BeruXBossExternal-unsigned-IPA
+          path: |
+            ${{ env.PROJECT_DIR }}/build/BeruXBossExternal-unsigned.ipa
+            ${{ env.PROJECT_DIR }}/build/SHA256SUMS.txt
+            ${{ env.PROJECT_DIR }}/build/xcodebuild.log
+          if-no-files-found: error
+          retention-days: 14
