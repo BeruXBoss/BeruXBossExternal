@@ -17,6 +17,7 @@ struct ContentView: View {
                     header
                     statusPanel
                     previewPanel
+                    integrityPanel
                     controlsPanel
                     targetList
                     footer
