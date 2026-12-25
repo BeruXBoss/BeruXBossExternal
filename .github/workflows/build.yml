@@ -26,6 +26,7 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_15.2.app/Contents/Developer
           xcodebuild -version
           swift --version
+          which xcodegen || brew install xcodegen
           xcodegen --version
 
       - name: Generate Xcode Project with XcodeGen
@@ -58,6 +59,7 @@ jobs:
         with:
           name: BeruXBossExternal-IPA
           path: build/BeruXBossExternal.ipa
+
 
 
 
