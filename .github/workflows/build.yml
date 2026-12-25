@@ -1,0 +1,62 @@
+name: Build and Release IPA
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build iOS App & Generate IPA
+    runs-on: macos-14
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Xcode version
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '15.2'
+
+      - name: Verify Xcode & Environment
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Build App (Simulator / Archive setup)
+        run: |
+          # Build or test build check using xcodebuild
+          # If using swift package or xcodeproject/workspace:
+          if [ -f "project.yml" ]; then
+            brew install xcodegen
+            xcodegen generate
+          fi
+          
+          # Find workspace or project
+          if [ -d "BeruXBossExternal.xcodeproj" ]; then
+            xcodebuild -project BeruXBossExternal.xcodeproj -scheme BeruXBossExternal -destination "generic/platform=iOS" clean build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+          fi
+
+      - name: Archive and Export IPA (Ad-Hoc / Development)
+        run: |
+          # If code signing certificates are not provided, we build for simulator or unsigned archive structure
+          echo "Building unsigned/development archive for distribution..."
+          if [ -d "BeruXBossExternal.xcodeproj" ]; then
+            xcodebuild archive -project BeruXBossExternal.xcodeproj -scheme BeruXBossExternal -archivePath build/BeruXBossExternal.xcarchive CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+            
+            # Create Payload for IPA structure
+            mkdir -p build/Payload
+            cp -r build/BeruXBossExternal.xcarchive/Products/Applications/BeruXBossExternal.app build/Payload/
+            cd build
+            zip -r BeruXBossExternal.ipa Payload
+            cd ..
+          fi
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BeruXBossExternal-IPA
+          path: build/BeruXBossExternal.ipa
