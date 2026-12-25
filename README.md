@@ -35,3 +35,12 @@ Không có kết nối game, đọc bộ nhớ tiến trình, inject/hook, bypas
 - `SecurityIntegrity.swift`: kiểm tra SHA-256 và bundle ID.
 - `security-policy.json`: tài nguyên được kiểm tra.
 - `project.yml`: cấu hình XcodeGen.
+
+## GitHub Actions
+- Runner: `macos-15`, nhãn GitHub-hosted hợp lệ.
+- Dùng Xcode có sẵn trên runner, không hard-code đường dẫn Xcode 15.2.
+- Tự cài XcodeGen nếu thiếu.
+- Build archive và đóng gói IPA **unsigned**.
+- Upload IPA, SHA-256 và log build thành artifact.
+
+Lưu ý: IPA unsigned không cài trực tiếp được lên iPhone. Cần ký bằng quy trình Apple hợp lệ trước khi cài.

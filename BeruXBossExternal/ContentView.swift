@@ -53,7 +53,7 @@ struct ContentView: View {
         }.padding(14).background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 16))
     }
 
-private var integrityPanel: some View {
+    private var integrityPanel: some View {
     HStack(spacing: 10) {
         Image(systemName: integrity.isValid ? "checkmark.shield.fill" : "exclamationmark.shield.fill")
             .font(.system(size: 20))
