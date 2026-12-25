@@ -1,0 +1,23 @@
+name: BeruXBossExternal
+options:
+  bundleIdPrefix: com.beruxboss
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  BeruXBossExternal:
+    type: application
+    platform: iOS
+    sources:
+      - BeruXBossExternal
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.beruxboss.external.prototype
+        INFOPLIST_KEY_CFBundleDisplayName: BeruXBoss External
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
